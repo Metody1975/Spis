@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spis Kontenerow</title>
+<style>
+body{margin:0;padding:12px;background:#121212;color:#fff;font-family:Arial,sans-serif}
+h2{margin:0 0 10px 0;text-align:center;color:#4dabf7;font-size:20px}
+input{width:100%;box-sizing:border-box;padding:15px;font-size:22px;font-weight:bold;text-align:center;border-radius:10px;border:3px solid #444;background:#222;color:#fff;margin-bottom:8px}
+.ok{border-color:#2b8a3e!important;background:#162b1c!important}
+.bad{border-color:#c92a2a!important;background:#361515!important}
+#info{text-align:center;font-size:17px;font-weight:bold;color:#ffd43b;margin-bottom:10px;min-height:22px}
+.row{display:flex;gap:8px;margin-bottom:10px}
+.btn{flex:1;padding:16px 5px;font-size:19px;font-weight:bold;border:2px solid #444;border-radius:10px;background:#2b2b2b;color:#aaa}
+.on{background:#1971c2;color:#fff;border-color:#74c0fc}
+.onG{background:#2b8a3e;color:#fff;border-color:#69db7c}
+.onO{background:#d9480f;color:#fff;border-color:#ffa94d}
+.add{width:100%;padding:18px;font-size:21px;font-weight:bold;background:#2b8a3e;color:#fff;border:0;border-radius:10px;margin-bottom:12px}
+.exp{width:100%;padding:14px;font-size:17px;font-weight:bold;background:#1864ab;color:#fff;border:0;border-radius:10px;margin-bottom:12px}
+#stat{background:#1e1e1e;padding:8px;border-radius:8px;text-align:center;margin-bottom:10px;border:1px solid #333}
+table{width:100%;border-collapse:collapse;background:#1e1e1e;font-size:14px}
+th,td{border:1px solid #333;padding:8px 4px;text-align:center}
+th{background:#2c2c2c;color:#74c0fc}
+.del{background:#c92a2a;color:#fff;border:0;padding:6px 10px;border-radius:5px;font-weight:bold}
+.clr{margin-top:20px;width:100%;padding:12px;background:#333;color:#ff8787;border:1px solid #c92a2a;border-radius:8px}
+</style>
+</head>
+<body>
+<h2>SPIS KONTENEROW</h2>
+<input type="text" id="pole" placeholder="Dyktuj lub wpisz numer..." oninput="sprawdz()">
+<div id="info">Wpisz lub podyktuj numer</div>
+<div class="row">
+<button class="btn on" id="b20" onclick="ustawRozmiar('20')">20'</button>
+<button class="btn" id="b40" onclick="ustawRozmiar('40')">40'</button>
+</div>
+<div class="row">
+<button class="btn on" id="bDV" onclick="ustawTyp('DV')">DV</button>
+<button class="btn" id="bHC" onclick="ustawTyp('HC')">HC</button>
+</div>
+<div class="row">
+<button class="btn onG" id="bPEL" onclick="ustawStan('PEL')">PELNY</button>
+<button class="btn" id="bPUS" onclick="ustawStan('PUS')">PUSTY</button>
+</div>
+<button class="add" onclick="dodaj()">+ DODAJ DO SPISU</button>
+<div id="stat">Razem: 0 | Pelne: 0 | Puste: 0</div>
+<button class="exp" onclick="pobierzWord()">POBIERZ PLIK WORD (3 LAMY)</button>
+<table>
+<thead><tr><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th><th>X</th></tr></thead>
+<tbody id="lista"></tbody>
+</table>
+<button class="clr" onclick="wyczysc()">Wyczysc cala liste</button>
+<script>
+var roz = "20";
+var typ = "DV";
+var stan = "PEL";
+var kod = "";
+var poprawny = false;
+var dane = [];
+try { var s = localStorage.getItem("spis_k"); if(s) dane = JSON.parse(s); } catch(e){}
+rysuj();
+
+function ustawRozmiar(v){
+ roz = v;
+ document.getElementById("b20").className = (v=="20") ? "btn on" : "btn";
+ document.getElementById("b40").className = (v=="40") ? "btn on" : "btn";
+}
+function ustawTyp(v){
+ typ = v;
+ document.getElementById("bDV").className = (v=="DV") ? "btn on" : "btn";
+ document.getElementById("bHC").className = (v=="HC") ? "btn on" : "btn";
+}
+function ustawStan(v){
+ stan = v;
+ document.getElementById("bPEL").className = (v=="PEL") ? "btn onG" : "btn";
+ document.getElementById("bPUS").className = (v=="PUS") ? "btn onO" : "btn";
+}
+
+function wyciagnijKod(txt){
+ txt = txt.toUpperCase();
+ var zam = {"Ą":"A","Ć":"C","Ę":"E","Ł":"L","Ń":"N","Ó":"O","Ś":"S","Ź":"Z","Ż":"Z"};
+ var zRozdzielonymi = "";
+ for(var i=0; i<txt.length; i++){
+  var z = txt.charAt(i);
+  if(zam[z]) z = zam[z];
+  if(z>="A" && z<="Z"){
+   if(i>0 && zRozdzielonymi.charAt(zRozdzielonymi.length-1)>="0" && zRozdzielonymi.charAt(zRozdzielonymi.length-1)<="9") zRozdzielonymi += " ";
+   zRozdzielonymi += z;
+  } else if(z>="0" && z<="9"){
+   if(i>0 && zRozdzielonymi.charAt(zRozdzielonymi.length-1)>="A" && zRozdzielonymi.charAt(zRozdzielonymi.length-1)<="Z") zRozdzielonymi += " ";
+   zRozdzielonymi += z;
+  } else {
+   zRozdzielonymi += " ";
+  }
+ }
+ var czesci = zRozdzielonymi.trim().split(" ");
+ var slowaLit = [];
+ var cyf = "";
+ for(var j=0; j<czesci.length; j++){
+  var w = czesci[j];
+  if(w.length == 0) continue;
+  if(w.charAt(0)>="0" && w.charAt(0)<="9") cyf += w;
+  else slowaLit.push(w);
+ }
+ var lit = "";
+ if(slowaLit.length == 1 && slowaLit[0].length <= 4){
+  lit = slowaLit[0];
+ } else {
+  for(var k=0; k<slowaLit.length; k++) lit += slowaLit[k].charAt(0);
+ }
+ return lit.substring(0,4) + cyf.substring(0,7);
+}
+
+function sprawdzISO(c){
+ if(c.length != 11) return false;
+ var tab = {A:10,B:12,C:13,D:14,E:15,F:16,G:17,H:18,I:19,J:20,K:21,L:23,M:24,N:25,O:26,P:27,Q:28,R:29,S:30,T:31,U:32,V:34,W:35,X:36,Y:37,Z:38};
+ var suma = 0;
+ for(var i=0; i<10; i++){
+  var ch = c.charAt(i);
+  var val = (i<4) ? tab[ch] : parseInt(ch,10);
+  if(isNaN(val)) return false;
+  suma += val * Math.pow(2,i);
+ }
+ var kontrolna = (suma % 11) % 10;
+ return kontrolna == parseInt(c.charAt(10),10);
+}
+
+function sprawdz(){
+ var p = document.getElementById("pole");
+ var inf = document.getElementById("info");
+ kod = wyciagnijKod(p.value);
+ if(kod.length == 0){
+  p.className = ""; inf.innerText = "Wpisz lub podyktuj numer"; inf.style.color = "#ffd43b"; poprawny = false; return;
+ }
+ if(kod.length == 11){
+  poprawny = sprawdzISO(kod);
+  if(poprawny){
+   p.className = "ok"; inf.innerText = "OK: " + kod; inf.style.color = "#69db7c";
+  } else {
+   p.className = "bad"; inf.innerText = "BLAD CYFRY KONTROLNEJ: " + kod; inf.style.color = "#ff8787";
+  }
+ } else {
+  p.className = ""; inf.innerText = "Rozpoznano (" + kod.length + "/11): " + kod; inf.style.color = "#ffd43b"; poprawny = false;
+ }
+}
+
+function dodaj(){
+ sprawdz();
+ if(kod.length < 4){ alert("Wpisz lub podyktuj numer!"); return; }
+ if(!poprawny){ if(!confirm("Numer " + kod + " ma bledna cyfre kontrolna lub jest niepelny. Dodac mimo to?")) return; }
+ for(var i=0; i<dane.length; i++) if(dane[i].k == kod){ alert("Ten kontener juz jest na liscie!"); return; }
+ dane.unshift({k:kod, t:roz+"'"+typ, s:stan});
+ try { localStorage.setItem("spis_k", JSON.stringify(dane)); } catch(e){}
+ document.getElementById("pole").value = "";
+ sprawdz();
+ rysuj();
+}
+
+function usun(idx){
+ if(confirm("Usunac " + dane[idx].k + "?")){
+  dane.splice(idx,1);
+  try { localStorage.setItem("spis_k", JSON.stringify(dane)); } catch(e){}
+  rysuj();
+ }
+}
+
+function wyczysc(){
+ if(confirm("Wyczyscic cala liste?")){
+  dane = [];
+  try { localStorage.setItem("spis_k", JSON.stringify(dane)); } catch(e){}
+  rysuj();
+ }
+}
+
+function rysuj(){
+ var tb = document.getElementById("lista");
+ var h = "";
+ var pel = 0; var pus = 0;
+ for(var i=0; i<dane.length; i++){
+  if(dane[i].s == "PEL") pel++; else pus++;
+  h += "<tr><td>"+(dane.length-i)+"</td><td><b>"+dane[i].k+"</b></td><td>"+dane[i].t+"</td><td>"+dane[i].s+"</td><td><button class='del' onclick='usun("+i+")'>X</button></td></tr>";
+ }
+ tb.innerHTML = h;
+ document.getElementById("stat").innerText = "Razem: "+dane.length+" | Pelne: "+pel+" | Puste: "+pus;
+}
+
+function budujLam(arr, start){
+ var h = "<table style='width:100%;border-collapse:collapse;font-size:10.5pt;font-family:Arial'><tr style='background:#eee'><th style='border:1px solid #000;padding:1px'>Lp</th><th style='border:1px solid #000;padding:1px'>Numer</th><th style='border:1px solid #000;padding:1px'>Typ</th><th style='border:1px solid #000;padding:1px'>Stan</th></tr>";
+ for(var i=0; i<50; i++){
+  if(arr[i]) h += "<tr><td style='border:1px solid #000;padding:1px;text-align:center'>"+(start+i)+"</td><td style='border:1px solid #000;padding:1px;text-align:center'><b>"+arr[i].k+"</b></td><td style='border:1px solid #000;padding:1px;text-align:center'>"+arr[i].t+"</td><td style='border:1px solid #000;padding:1px;text-align:center'>"+arr[i].s+"</td></tr>";
+  else h += "<tr><td style='border:1px solid #000;padding:1px;text-align:center;color:#999'>"+(start+i)+"</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td></tr>";
+ }
+ return h + "</table>";
+}
+
+function pobierzWord(){
+ if(dane.length == 0){ alert("Lista jest pusta!"); return; }
+ var dzis = new Date().toLocaleDateString("pl-PL");
+ var ord = dane.slice().reverse();
+ var strony = "";
+ var ileStron = Math.ceil(ord.length / 150);
+ for(var p=0; p<ileStron; p++){
+  var st = p * 150;
+  if(p>0) strony += "<br clear='all' style='page-break-before:always'>";
+  strony += "<div style='font-family:Arial;font-size:11pt;margin-bottom:3px'><b>SPIS KONTENEROW - "+dzis+"</b> | Razem: <b>"+ord.length+"</b> | Strona "+(p+1)+"/"+ileStron+"</div>";
+  strony += "<table style='width:100%;border:0;border-collapse:collapse'><tr><td style='width:33%;vertical-align:top;padding:0'>"+budujLam(ord.slice(st,st+50),st+1)+"</td><td style='width:0.5%'></td><td style='width:33%;vertical-align:top;padding:0'>"+budujLam(ord.slice(st+50,st+100),st+51)+"</td><td style='width:0.5%'></td><td style='width:33%;vertical-align:top;padding:0'>"+budujLam(ord.slice(st+100,st+150),st+101)+"</td></tr></table>";
+ }
+ var doc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'><head><meta charset='utf-8'><style>@page Section1{size:21cm 29.7cm;margin:0.4cm 0.4cm 0.4cm 0.4cm}div.Section1{page:Section1}</style></head><body><div class='Section1'>"+strony+"</div></body></html>";
+ var blob = new Blob(["\ufeff", doc], {type:"application/msword"});
+ var a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = "Spis_kontenerow.doc";
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+}
+</script>
+</body>
+</html>
