@@ -7,7 +7,11 @@
 <style>
 body{margin:0;padding:12px;background:#121212;color:#fff;font-family:Arial,sans-serif}
 h2{margin:0 0 10px 0;text-align:center;color:#4dabf7;font-size:20px}
-input{width:100%;box-sizing:border-box;padding:15px;font-size:22px;font-weight:bold;text-align:center;border-radius:10px;border:3px solid #444;background:#222;color:#fff;margin-bottom:8px}
+.top-row{display:flex;gap:8px;margin-bottom:8px}
+input{flex:2;width:100%;box-sizing:border-box;padding:16px 8px;font-size:20px;font-weight:bold;text-align:center;border-radius:10px;border:3px solid #444;background:#222;color:#fff}
+.mic-btn{flex:1;padding:14px 6px;font-size:18px;font-weight:bold;border-radius:10px;border:2px solid #74c0fc;background:#1864ab;color:#fff;cursor:pointer}
+.mic-btn.listening{background:#c92a2a;border-color:#ff8787;animation:pulse 1s infinite}
+@keyframes pulse{0%{opacity:1}50%{opacity:0.7}100%{opacity:1}}
 .ok{border-color:#2b8a3e!important;background:#162b1c!important}
 .bad{border-color:#c92a2a!important;background:#361515!important}
 #info{text-align:center;font-size:17px;font-weight:bold;color:#ffd43b;margin-bottom:10px;min-height:22px}
@@ -28,8 +32,11 @@ th{background:#2c2c2c;color:#74c0fc}
 </head>
 <body>
 <h2>SPIS KONTENEROW</h2>
-<input type="text" id="pole" placeholder="Dyktuj lub wpisz numer..." oninput="sprawdz()">
-<div id="info">Wpisz lub podyktuj numer</div>
+<div class="top-row">
+<input type="text" id="pole" placeholder="WPISZ NUMER..." oninput="sprawdz()">
+<button class="mic-btn" id="micBtn" onclick="startDyktowanie()">🎤 DYKTUJ</button>
+</div>
+<div id="info">Wpisz lub nacisnij DYKTUJ</div>
 <div class="row">
 <button class="btn on" id="b20" onclick="ustawRozmiar('20')">20'</button>
 <button class="btn" id="b40" onclick="ustawRozmiar('40')">40'</button>
@@ -59,6 +66,50 @@ var poprawny = false;
 var dane = [];
 try { var s = localStorage.getItem("spis_k"); if(s) dane = JSON.parse(s); } catch(e){}
 rysuj();
+
+var recognition = null;
+var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRec) {
+ recognition = new SpeechRec();
+ recognition.lang = "pl-PL";
+ recognition.interimResults = false;
+ recognition.maxAlternatives = 1;
+
+ recognition.onstart = function() {
+  var b = document.getElementById("micBtn");
+  b.className = "mic-btn listening";
+  b.innerText = "🔴 MOW...";
+  document.getElementById("info").innerText = "Slucham... podyktuj numer";
+ };
+
+ recognition.onresult = function(event) {
+  var tekst = event.results[0][0].transcript;
+  document.getElementById("pole").value = tekst;
+  sprawdz();
+ };
+
+ recognition.onerror = function(event) {
+  document.getElementById("info").innerText = "Blad mikrofonu (" + event.error + ") - sprobuj ponownie";
+ };
+
+ recognition.onend = function() {
+  var b = document.getElementById("micBtn");
+  b.className = "mic-btn";
+  b.innerText = "🎤 DYKTUJ";
+ };
+}
+
+function startDyktowanie() {
+ if (!recognition) {
+  alert("Twoja przegladarka nie obsluguje mikrofonu. Uzyj Chrome na Androidzie lub Safari na iPhone.");
+  return;
+ }
+ try {
+  recognition.start();
+ } catch(e) {
+  recognition.stop();
+ }
+}
 
 function ustawRozmiar(v){
  roz = v;
@@ -130,7 +181,7 @@ function sprawdz(){
  var inf = document.getElementById("info");
  kod = wyciagnijKod(p.value);
  if(kod.length == 0){
-  p.className = ""; inf.innerText = "Wpisz lub podyktuj numer"; inf.style.color = "#ffd43b"; poprawny = false; return;
+  p.className = ""; inf.innerText = "Wpisz lub nacisnij DYKTUJ"; inf.style.color = "#ffd43b"; poprawny = false; return;
  }
  if(kod.length == 11){
   poprawny = sprawdzISO(kod);
