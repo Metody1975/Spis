@@ -21,7 +21,11 @@ input{flex:2;width:100%;box-sizing:border-box;padding:16px 8px;font-size:20px;fo
 .onG{background:#2b8a3e;color:#fff;border-color:#69db7c}
 .onO{background:#d9480f;color:#fff;border-color:#ffa94d}
 .add{width:100%;padding:18px;font-size:21px;font-weight:bold;background:#2b8a3e;color:#fff;border:0;border-radius:10px;margin-bottom:12px}
-.exp{width:100%;padding:14px;font-size:17px;font-weight:bold;background:#1864ab;color:#fff;border:0;border-radius:10px;margin-bottom:12px}
+.exp-row{display:flex;gap:8px;margin-bottom:12px}
+.exp-btn{flex:1;padding:15px 4px;font-size:16px;font-weight:bold;color:#fff;border:0;border-radius:10px;cursor:pointer}
+.exp-doc{background:#1864ab}
+.exp-xls{background:#2b8a3e}
+.exp-pdf{background:#c92a2a}
 #stat{background:#1e1e1e;padding:8px;border-radius:8px;text-align:center;margin-bottom:10px;border:1px solid #333}
 table{width:100%;border-collapse:collapse;background:#1e1e1e;font-size:14px}
 th,td{border:1px solid #333;padding:8px 4px;text-align:center}
@@ -51,7 +55,11 @@ th{background:#2c2c2c;color:#74c0fc}
 </div>
 <button class="add" onclick="dodaj()">+ DODAJ DO SPISU</button>
 <div id="stat">Razem: 0 | Pelne: 0 | Puste: 0</div>
-<button class="exp" onclick="pobierzWord()">POBIERZ PLIK WORD (3 LAMY)</button>
+<div class="exp-row">
+<button class="exp-btn exp-doc" onclick="pobierzWord()">📄 WORD</button>
+<button class="exp-btn exp-xls" onclick="pobierzExcel()">📊 EXCEL</button>
+<button class="exp-btn exp-pdf" onclick="pobierzPDF()">📕 PDF</button>
+</div>
 <table>
 <thead><tr><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th><th>X</th></tr></thead>
 <tbody id="lista"></tbody>
@@ -104,11 +112,7 @@ function startDyktowanie() {
   alert("Twoja przegladarka nie obsluguje mikrofonu. Uzyj Chrome na Androidzie lub Safari na iPhone.");
   return;
  }
- try {
-  recognition.start();
- } catch(e) {
-  recognition.stop();
- }
+ try { recognition.start(); } catch(e) { recognition.stop(); }
 }
 
 function ustawRozmiar(v){
@@ -175,7 +179,6 @@ function sprawdzISO(c){
  var kontrolna = (suma % 11) % 10;
  return kontrolna == parseInt(c.charAt(10),10);
 }
-
 function sprawdz(){
  var p = document.getElementById("pole");
  var inf = document.getElementById("info");
@@ -244,18 +247,23 @@ function budujLam(arr, start){
  return h + "</table>";
 }
 
-function pobierzWord(){
- if(dane.length == 0){ alert("Lista jest pusta!"); return; }
+function generujStronyA4(){
  var dzis = new Date().toLocaleDateString("pl-PL");
  var ord = dane.slice().reverse();
  var strony = "";
  var ileStron = Math.ceil(ord.length / 150);
  for(var p=0; p<ileStron; p++){
   var st = p * 150;
-  if(p>0) strony += "<br clear='all' style='page-break-before:always'>";
+  if(p>0) strony += "<div style='page-break-before:always'></div>";
   strony += "<div style='font-family:Arial;font-size:11pt;margin-bottom:3px'><b>SPIS KONTENEROW - "+dzis+"</b> | Razem: <b>"+ord.length+"</b> | Strona "+(p+1)+"/"+ileStron+"</div>";
   strony += "<table style='width:100%;border:0;border-collapse:collapse'><tr><td style='width:33%;vertical-align:top;padding:0'>"+budujLam(ord.slice(st,st+50),st+1)+"</td><td style='width:0.5%'></td><td style='width:33%;vertical-align:top;padding:0'>"+budujLam(ord.slice(st+50,st+100),st+51)+"</td><td style='width:0.5%'></td><td style='width:33%;vertical-align:top;padding:0'>"+budujLam(ord.slice(st+100,st+150),st+101)+"</td></tr></table>";
  }
+ return strony;
+}
+
+function pobierzWord(){
+ if(dane.length == 0){ alert("Lista jest pusta!"); return; }
+ var strony = generujStronyA4();
  var doc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://w3.org'><head><meta charset='utf-8'><style>@page Section1{size:21cm 29.7cm;margin:0.4cm 0.4cm 0.4cm 0.4cm}div.Section1{page:Section1}</style></head><body><div class='Section1'>"+strony+"</div></body></html>";
  var blob = new Blob(["\ufeff", doc], {type:"application/msword"});
  var a = document.createElement("a");
@@ -264,6 +272,39 @@ function pobierzWord(){
  document.body.appendChild(a);
  a.click();
  document.body.removeChild(a);
+}
+
+function pobierzExcel(){
+ if(dane.length == 0){ alert("Lista jest pusta!"); return; }
+ var dzis = new Date().toLocaleDateString("pl-PL");
+ var ord = dane.slice().reverse();
+ var pel = 0; var pus = 0;
+ for(var i=0; i<ord.length; i++) if(ord[i].s == "PEL") pel++; else pus++;
+ var xls = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns='http://w3.org'><head><meta charset='utf-8'></head><body>";
+ xls += "<table border='1'><tr><th colspan='4'>SPIS KONTENEROW - "+dzis+" (Razem: "+ord.length+", Pelne: "+pel+", Puste: "+pus+")</th></tr>";
+ xls += "<tr style='background:#eee'><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th></tr>";
+ for(var j=0; j<ord.length; j++){
+  xls += "<tr><td align='center'>"+(j+1)+"</td><td align='center'><b>"+ord[j].k+"</b></td><td align='center'>"+ord[j].t+"</td><td align='center'>"+ord[j].s+"</td></tr>";
+ }
+ xls += "</table></body></html>";
+ var blob = new Blob(["\ufeff", xls], {type:"application/vnd.ms-excel"});
+ var a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = "Spis_kontenerow.xls";
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+}
+
+function pobierzPDF(){
+ if(dane.length == 0){ alert("Lista jest pusta!"); return; }
+ var strony = generujStronyA4();
+ var win = window.open("", "_blank");
+ if(!win){ alert("Zezwol przegladarce na otwieranie okienek (pop-up), aby wygenerowac PDF."); return; }
+ win.document.write("<html><head><title>Spis Kontenerow PDF</title><style>@page{size:A4 portrait;margin:4mm}body{margin:0;padding:0;font-family:Arial}</style></head><body>"+strony+"</body></html>");
+ win.document.close();
+ win.focus();
+ setTimeout(function(){ win.print(); }, 300);
 }
 </script>
 </body>
