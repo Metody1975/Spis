@@ -16,21 +16,22 @@ input{flex:2;width:100%;box-sizing:border-box;padding:16px 8px;font-size:20px;fo
 .bad{border-color:#c92a2a!important;background:#361515!important}
 #info{text-align:center;font-size:17px;font-weight:bold;color:#ffd43b;margin-bottom:10px;min-height:22px}
 .row{display:flex;gap:8px;margin-bottom:10px}
-.btn{flex:1;padding:16px 5px;font-size:19px;font-weight:bold;border:2px solid #444;border-radius:10px;background:#2b2b2b;color:#aaa}
+.btn{flex:1;padding:15px 4px;font-size:17px;font-weight:bold;border:2px solid #444;border-radius:10px;background:#2b2b2b;color:#aaa;cursor:pointer}
 .on{background:#1971c2;color:#fff;border-color:#74c0fc}
 .onG{background:#2b8a3e;color:#fff;border-color:#69db7c}
 .onO{background:#d9480f;color:#fff;border-color:#ffa94d}
-.add{width:100%;padding:18px;font-size:21px;font-weight:bold;background:#2b8a3e;color:#fff;border:0;border-radius:10px;margin-bottom:12px}
+.onP{background:#6741d9;color:#fff;border-color:#b197fc}
+.add{width:100%;padding:18px;font-size:21px;font-weight:bold;background:#2b8a3e;color:#fff;border:0;border-radius:10px;margin-bottom:12px;cursor:pointer}
 .exp-row{display:flex;gap:8px;margin-bottom:12px}
 .exp-btn{flex:1;padding:15px 4px;font-size:16px;font-weight:bold;color:#fff;border:0;border-radius:10px;cursor:pointer}
 .exp-doc{background:#1864ab}
 .exp-xls{background:#2b8a3e}
 .exp-pdf{background:#c92a2a}
 #stat{background:#1e1e1e;padding:8px;border-radius:8px;text-align:center;margin-bottom:10px;border:1px solid #333}
-table{width:100%;border-collapse:collapse;background:#1e1e1e;font-size:14px}
-th,td{border:1px solid #333;padding:8px 4px;text-align:center}
+table{width:100%;border-collapse:collapse;background:#1e1e1e;font-size:13px}
+th,td{border:1px solid #333;padding:7px 3px;text-align:center}
 th{background:#2c2c2c;color:#74c0fc}
-.del{background:#c92a2a;color:#fff;border:0;padding:6px 10px;border-radius:5px;font-weight:bold}
+.del{background:#c92a2a;color:#fff;border:0;padding:6px 9px;border-radius:5px;font-weight:bold}
 .clr{margin-top:20px;width:100%;padding:12px;background:#333;color:#ff8787;border:1px solid #c92a2a;border-radius:8px}
 </style>
 </head>
@@ -52,6 +53,7 @@ th{background:#2c2c2c;color:#74c0fc}
 <div class="row">
 <button class="btn onG" id="bPEL" onclick="ustawStan('PEL')">PELNY</button>
 <button class="btn" id="bPUS" onclick="ustawStan('PUS')">PUSTY</button>
+<button class="btn" id="bSEK" onclick="ustawSektor()">SEKTOR: -</button>
 </div>
 <button class="add" onclick="dodaj()">+ DODAJ DO SPISU</button>
 <div id="stat">Razem: 0 | Pelne: 0 | Puste: 0</div>
@@ -61,18 +63,21 @@ th{background:#2c2c2c;color:#74c0fc}
 <button class="exp-btn exp-pdf" onclick="pobierzPDF()">📕 PDF</button>
 </div>
 <table>
-<thead><tr><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th><th>X</th></tr></thead>
+<thead><tr><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th><th>Sek</th><th>X</th></tr></thead>
 <tbody id="lista"></tbody>
 </table>
 <button class="clr" onclick="wyczysc()">Wyczysc cala liste</button>
+
 <script>
 var roz = "20";
 var typ = "DV";
 var stan = "PEL";
+var sektor = "";
 var kod = "";
 var poprawny = false;
 var dane = [];
 try { var s = localStorage.getItem("spis_k"); if(s) dane = JSON.parse(s); } catch(e){}
+try { var sk = localStorage.getItem("spis_sek"); if(sk) { sektor = sk; odswiezPrzyciskSektora(); } } catch(e){}
 rysuj();
 
 var recognition = null;
@@ -130,6 +135,50 @@ function ustawStan(v){
  document.getElementById("bPEL").className = (v=="PEL") ? "btn onG" : "btn";
  document.getElementById("bPUS").className = (v=="PUS") ? "btn onO" : "btn";
 }
+function ustawSektor(){
+ var wpis = prompt("Podaj numer sektora (zostaw puste i kliknij OK, aby wyczyscic):", sektor);
+ if(wpis === null) return;
+ sektor = wpis.trim().toUpperCase();
+ try { localStorage.setItem("spis_sek", sektor); } catch(e){}
+ odswiezPrzyciskSektora();
+}
+function odswiezPrzyciskSektora(){
+ var b = document.getElementById("bSEK");
+ if(sektor.length > 0){
+  b.className = "btn onP";
+  b.innerText = "SEK: " + sektor;
+ } else {
+  b.className = "btn";
+  b.innerText = "SEKTOR: -";
+ }
+}
+
+function mapujSlowoNaLitere(w){
+ var specjalne = {
+  "IKS":"X","IX":"X","XRAY":"X","X-RAY":"X","XERO":"X","KSERO":"X","KSYLOPON":"X","XAVIER":"X",
+  "IGREK":"Y","YGREK":"Y","YANKEE":"Y","JANKI":"Y","YETI":"Y","YOGA":"Y","JOGA":"Y","YORK":"Y",
+  "ZET":"Z","ZULU":"Z","ZEBRA":"Z","ZAKOPANE":"Z",
+  "WU":"W","WHISKEY":"W","WHISKY":"W","WARSZAWA":"W","WALENTY":"W",
+  "FAU":"V","VICTOR":"V","WIKTOR":"V","VIOLETTA":"V",
+  "KU":"Q","QUEBEC":"Q","KWEBEC":"Q","KWADRAT":"Q",
+  "HA":"H","HOTEL":"H","HENRYK":"H",
+  "JOT":"J","JULIET":"J","JULIETT":"J","JAN":"J",
+  "KA":"K","KILO":"K","KAROL":"K",
+  "EL":"L","LIMA":"L","LEON":"L",
+  "EM":"M","MIKE":"M","MAJK":"M","MAREK":"M",
+  "EN":"N","NOVEMBER":"N","NATALIA":"N",
+  "PE":"P","PAPA":"P","PAWEL":"P",
+  "ER":"R","ROMEO":"R","ROMAN":"R",
+  "ES":"S","SIERRA":"S","STEFAN":"S",
+  "TE":"T","TANGO":"T","TOMASZ":"T",
+  "CE":"C","CHARLIE":"C","CZARLI":"C","CELINA":"C",
+  "DE":"D","DELTA":"D","DOROTA":"D",
+  "EF":"F","FOXTROT":"F","FRANCISZEK":"F",
+  "GIE":"G","GOLF":"G","GUSTAW":"G"
+ };
+ if(specjalne[w]) return specjalne[w];
+ return w.charAt(0);
+}
 
 function wyciagnijKod(txt){
  txt = txt.toUpperCase();
@@ -158,10 +207,10 @@ function wyciagnijKod(txt){
   else slowaLit.push(w);
  }
  var lit = "";
- if(slowaLit.length == 1 && slowaLit[0].length <= 4){
+ if(slowaLit.length == 1 && slowaLit[0].length <= 4 && slowaLit[0] != "IKS" && slowaLit[0] != "ZET" && slowaLit[0] != "FAU"){
   lit = slowaLit[0];
  } else {
-  for(var k=0; k<slowaLit.length; k++) lit += slowaLit[k].charAt(0);
+  for(var k=0; k<slowaLit.length; k++) lit += mapujSlowoNaLitere(slowaLit[k]);
  }
  return lit.substring(0,4) + cyf.substring(0,7);
 }
@@ -179,6 +228,7 @@ function sprawdzISO(c){
  var kontrolna = (suma % 11) % 10;
  return kontrolna == parseInt(c.charAt(10),10);
 }
+
 function sprawdz(){
  var p = document.getElementById("pole");
  var inf = document.getElementById("info");
@@ -203,7 +253,7 @@ function dodaj(){
  if(kod.length < 4){ alert("Wpisz lub podyktuj numer!"); return; }
  if(!poprawny){ if(!confirm("Numer " + kod + " ma bledna cyfre kontrolna lub jest niepelny. Dodac mimo to?")) return; }
  for(var i=0; i<dane.length; i++) if(dane[i].k == kod){ alert("Ten kontener juz jest na liscie!"); return; }
- dane.unshift({k:kod, t:roz+"'"+typ, s:stan});
+ dane.unshift({k:kod, t:roz+"'"+typ, s:stan, sek:sektor});
  try { localStorage.setItem("spis_k", JSON.stringify(dane)); } catch(e){}
  document.getElementById("pole").value = "";
  sprawdz();
@@ -232,17 +282,22 @@ function rysuj(){
  var pel = 0; var pus = 0;
  for(var i=0; i<dane.length; i++){
   if(dane[i].s == "PEL") pel++; else pus++;
-  h += "<tr><td>"+(dane.length-i)+"</td><td><b>"+dane[i].k+"</b></td><td>"+dane[i].t+"</td><td>"+dane[i].s+"</td><td><button class='del' onclick='usun("+i+")'>X</button></td></tr>";
+  var wysSek = dane[i].sek ? dane[i].sek : "-";
+  h += "<tr><td>"+(dane.length-i)+"</td><td><b>"+dane[i].k+"</b></td><td>"+dane[i].t+"</td><td>"+dane[i].s+"</td><td>"+wysSek+"</td><td><button class='del' onclick='usun("+i+")'>X</button></td></tr>";
  }
  tb.innerHTML = h;
  document.getElementById("stat").innerText = "Razem: "+dane.length+" | Pelne: "+pel+" | Puste: "+pus;
 }
 
 function budujLam(arr, start){
- var h = "<table style='width:100%;border-collapse:collapse;font-size:10.5pt;font-family:Arial'><tr style='background:#eee'><th style='border:1px solid #000;padding:1px'>Lp</th><th style='border:1px solid #000;padding:1px'>Numer</th><th style='border:1px solid #000;padding:1px'>Typ</th><th style='border:1px solid #000;padding:1px'>Stan</th></tr>";
+ var h = "<table style='width:100%;border-collapse:collapse;font-size:9.5pt;font-family:Arial'><tr style='background:#eee'><th style='border:1px solid #000;padding:1px'>Lp</th><th style='border:1px solid #000;padding:1px'>Numer</th><th style='border:1px solid #000;padding:1px'>Typ</th><th style='border:1px solid #000;padding:1px'>Stan</th><th style='border:1px solid #000;padding:1px'>Sek</th></tr>";
  for(var i=0; i<50; i++){
-  if(arr[i]) h += "<tr><td style='border:1px solid #000;padding:1px;text-align:center'>"+(start+i)+"</td><td style='border:1px solid #000;padding:1px;text-align:center'><b>"+arr[i].k+"</b></td><td style='border:1px solid #000;padding:1px;text-align:center'>"+arr[i].t+"</td><td style='border:1px solid #000;padding:1px;text-align:center'>"+arr[i].s+"</td></tr>";
-  else h += "<tr><td style='border:1px solid #000;padding:1px;text-align:center;color:#999'>"+(start+i)+"</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td></tr>";
+  if(arr[i]){
+   var sk = arr[i].sek ? arr[i].sek : "&nbsp;";
+   h += "<tr><td style='border:1px solid #000;padding:1px;text-align:center'>"+(start+i)+"</td><td style='border:1px solid #000;padding:1px;text-align:center'><b>"+arr[i].k+"</b></td><td style='border:1px solid #000;padding:1px;text-align:center'>"+arr[i].t+"</td><td style='border:1px solid #000;padding:1px;text-align:center'>"+arr[i].s+"</td><td style='border:1px solid #000;padding:1px;text-align:center'>"+sk+"</td></tr>";
+  } else {
+   h += "<tr><td style='border:1px solid #000;padding:1px;text-align:center;color:#999'>"+(start+i)+"</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td><td style='border:1px solid #000;padding:1px'>&nbsp;</td></tr>";
+  }
  }
  return h + "</table>";
 }
@@ -281,10 +336,11 @@ function pobierzExcel(){
  var pel = 0; var pus = 0;
  for(var i=0; i<ord.length; i++) if(ord[i].s == "PEL") pel++; else pus++;
  var xls = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns='http://w3.org'><head><meta charset='utf-8'></head><body>";
- xls += "<table border='1'><tr><th colspan='4'>SPIS KONTENEROW - "+dzis+" (Razem: "+ord.length+", Pelne: "+pel+", Puste: "+pus+")</th></tr>";
- xls += "<tr style='background:#eee'><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th></tr>";
+ xls += "<table border='1'><tr><th colspan='5'>SPIS KONTENEROW - "+dzis+" (Razem: "+ord.length+", Pelne: "+pel+", Puste: "+pus+")</th></tr>";
+ xls += "<tr style='background:#eee'><th>Lp</th><th>Numer</th><th>Typ</th><th>Stan</th><th>Sektor</th></tr>";
  for(var j=0; j<ord.length; j++){
-  xls += "<tr><td align='center'>"+(j+1)+"</td><td align='center'><b>"+ord[j].k+"</b></td><td align='center'>"+ord[j].t+"</td><td align='center'>"+ord[j].s+"</td></tr>";
+  var sk = ord[j].sek ? ord[j].sek : "";
+  xls += "<tr><td align='center'>"+(j+1)+"</td><td align='center'><b>"+ord[j].k+"</b></td><td align='center'>"+ord[j].t+"</td><td align='center'>"+ord[j].s+"</td><td align='center'>"+sk+"</td></tr>";
  }
  xls += "</table></body></html>";
  var blob = new Blob(["\ufeff", xls], {type:"application/vnd.ms-excel"});
@@ -309,3 +365,4 @@ function pobierzPDF(){
 </script>
 </body>
 </html>
+
