@@ -67,7 +67,6 @@ th{background:#2c2c2c;color:#74c0fc}
 <tbody id="lista"></tbody>
 </table>
 <button class="clr" onclick="wyczysc()">Wyczysc cala liste</button>
-
 <script>
 var roz = "20";
 var typ = "DV";
@@ -228,6 +227,11 @@ function sprawdzISO(c){
  var kontrolna = (suma % 11) % 10;
  return kontrolna == parseInt(c.charAt(10),10);
 }
+function zapiszPozycje(nr){
+ dane.unshift({k:nr, t:roz+"'"+typ, s:stan, sek:sektor});
+ try { localStorage.setItem("spis_k", JSON.stringify(dane)); } catch(e){}
+ rysuj();
+}
 
 function sprawdz(){
  var p = document.getElementById("pole");
@@ -239,7 +243,21 @@ function sprawdz(){
  if(kod.length == 11){
   poprawny = sprawdzISO(kod);
   if(poprawny){
-   p.className = "ok"; inf.innerText = "OK: " + kod; inf.style.color = "#69db7c";
+   for(var i=0; i<dane.length; i++){
+    if(dane[i].k == kod){
+     p.className = "bad";
+     inf.innerText = "JUZ JEST NA LISCIE: " + kod;
+     inf.style.color = "#ff8787";
+     return;
+    }
+   }
+   zapiszPozycje(kod);
+   p.value = "";
+   p.className = "ok";
+   inf.innerText = "DODANO AUTOMATYCZNIE: " + kod;
+   inf.style.color = "#69db7c";
+   kod = "";
+   poprawny = false;
   } else {
    p.className = "bad"; inf.innerText = "BLAD CYFRY KONTROLNEJ: " + kod; inf.style.color = "#ff8787";
   }
@@ -249,15 +267,15 @@ function sprawdz(){
 }
 
 function dodaj(){
- sprawdz();
+ var p = document.getElementById("pole");
+ kod = wyciagnijKod(p.value);
  if(kod.length < 4){ alert("Wpisz lub podyktuj numer!"); return; }
+ poprawny = (kod.length == 11) && sprawdzISO(kod);
  if(!poprawny){ if(!confirm("Numer " + kod + " ma bledna cyfre kontrolna lub jest niepelny. Dodac mimo to?")) return; }
  for(var i=0; i<dane.length; i++) if(dane[i].k == kod){ alert("Ten kontener juz jest na liscie!"); return; }
- dane.unshift({k:kod, t:roz+"'"+typ, s:stan, sek:sektor});
- try { localStorage.setItem("spis_k", JSON.stringify(dane)); } catch(e){}
- document.getElementById("pole").value = "";
+ zapiszPozycje(kod);
+ p.value = "";
  sprawdz();
- rysuj();
 }
 
 function usun(idx){
@@ -365,4 +383,3 @@ function pobierzPDF(){
 </script>
 </body>
 </html>
-
