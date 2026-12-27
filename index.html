@@ -33,6 +33,13 @@ th,td{border:1px solid #333;padding:7px 3px;text-align:center}
 th{background:#2c2c2c;color:#74c0fc}
 .del{background:#c92a2a;color:#fff;border:0;padding:6px 9px;border-radius:5px;font-weight:bold}
 .clr{margin-top:20px;width:100%;padding:12px;background:#333;color:#ff8787;border:1px solid #c92a2a;border-radius:8px}
+.modal-bg{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;align-items:flex-start;justify-content:center;padding-top:40px;box-sizing:border-box}
+.modal-box{background:#1e1e1e;border:2px solid #6741d9;border-radius:12px;padding:16px;width:90%;max-width:360px;text-align:center}
+.modal-box h3{margin:0 0 12px 0;color:#b197fc;font-size:19px}
+.modal-box input{margin-bottom:12px;border-color:#6741d9}
+.modal-btns{display:flex;gap:8px}
+.m-ok{flex:2;padding:14px;font-size:18px;font-weight:bold;background:#2b8a3e;color:#fff;border:0;border-radius:8px}
+.m-clr{flex:1;padding:14px;font-size:16px;font-weight:bold;background:#444;color:#ff8787;border:0;border-radius:8px}
 </style>
 </head>
 <body>
@@ -53,7 +60,7 @@ th{background:#2c2c2c;color:#74c0fc}
 <div class="row">
 <button class="btn onG" id="bPEL" onclick="ustawStan('PEL')">PELNY</button>
 <button class="btn" id="bPUS" onclick="ustawStan('PUS')">PUSTY</button>
-<button class="btn" id="bSEK" onclick="ustawSektor()">SEKTOR: -</button>
+<button class="btn" id="bSEK" onclick="otworzSektor()">SEKTOR: -</button>
 </div>
 <button class="add" onclick="dodaj()">+ DODAJ DO SPISU</button>
 <div id="stat">Razem: 0 | Pelne: 0 | Puste: 0</div>
@@ -67,6 +74,17 @@ th{background:#2c2c2c;color:#74c0fc}
 <tbody id="lista"></tbody>
 </table>
 <button class="clr" onclick="wyczysc()">Wyczysc cala liste</button>
+
+<div class="modal-bg" id="sekModal">
+<div class="modal-box">
+<h3>NUMER SEKTORA</h3>
+<input type="text" id="sekInput" placeholder="NP. A1 LUB 12" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();zapiszSektor();}">
+<div class="modal-btns">
+<button class="m-clr" onclick="wyczyscSektor()">WYCZYSC</button>
+<button class="m-ok" onclick="zapiszSektor()">OK</button>
+</div>
+</div>
+</div>
 <script>
 var roz = "20";
 var typ = "DV";
@@ -134,12 +152,30 @@ function ustawStan(v){
  document.getElementById("bPEL").className = (v=="PEL") ? "btn onG" : "btn";
  document.getElementById("bPUS").className = (v=="PUS") ? "btn onO" : "btn";
 }
-function ustawSektor(){
- var wpis = prompt("Podaj numer sektora (zostaw puste i kliknij OK, aby wyczyscic):", sektor);
- if(wpis === null) return;
- sektor = wpis.trim().toUpperCase();
+
+function otworzSektor(){
+ var m = document.getElementById("sekModal");
+ var inp = document.getElementById("sekInput");
+ inp.value = sektor;
+ m.style.display = "flex";
+ setTimeout(function(){ inp.focus(); inp.select(); }, 50);
+}
+function zapiszSektor(){
+ var inp = document.getElementById("sekInput");
+ sektor = inp.value.trim().toUpperCase();
  try { localStorage.setItem("spis_sek", sektor); } catch(e){}
  odswiezPrzyciskSektora();
+ inp.blur();
+ document.getElementById("sekModal").style.display = "none";
+}
+function wyczyscSektor(){
+ var inp = document.getElementById("sekInput");
+ inp.value = "";
+ sektor = "";
+ try { localStorage.setItem("spis_sek", ""); } catch(e){}
+ odswiezPrzyciskSektora();
+ inp.blur();
+ document.getElementById("sekModal").style.display = "none";
 }
 function odswiezPrzyciskSektora(){
  var b = document.getElementById("bSEK");
@@ -383,3 +419,4 @@ function pobierzPDF(){
 </script>
 </body>
 </html>
+
